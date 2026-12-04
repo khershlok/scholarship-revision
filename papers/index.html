@@ -25,6 +25,11 @@ try{ if(!localStorage.getItem('scholarship-unlock')) location.replace('../'); }c
   };
   media.addEventListener('change', () => { if(pref === 'system') apply(); });
   apply();
+  // iPads, iPhones and other touch screens get "lite" drawing with no frosted-glass blur: blurred panels
+  // over a full-screen photo can run Safari on an iPad out of graphics memory and turn the page black.
+  // (iPads in desktop mode report "MacIntel".) Same as the home page.
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if(ios || matchMedia('(hover: none) and (pointer: coarse)').matches) document.documentElement.classList.add('lite');
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -167,6 +172,11 @@ try{ if(!localStorage.getItem('scholarship-unlock')) location.replace('../'); }c
     .stat-num{font-size:24px;}
     .subject-head{padding:15px 18px;}
   }
+  /* ---------- Lite drawing for iPads and phones (class set in the first script) ---------- */
+  /* no backdrop blur, so Safari doesn't run out of graphics memory and go black; more solid panels instead */
+  html.lite *, html.lite *::before, html.lite *::after{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;}
+  html.lite:root{--surface:rgba(24,20,16,0.9);--topbar:rgba(18,15,12,0.94);}
+  html.lite:root[data-theme="light"]{--surface:rgba(255,255,255,0.93);--topbar:rgba(250,248,243,0.95);}
 </style>
 </head>
 <body>
