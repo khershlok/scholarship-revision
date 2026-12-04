@@ -30,6 +30,11 @@
     cycle(){ this.set(pref === 'system' ? 'light' : pref === 'light' ? 'dark' : 'system'); }
   };
   apply();
+  // iPads, iPhones and other touch screens get "lite" drawing: no frosted-glass blur and no slow photo zoom.
+  // Dozens of blurred panels over a moving full-screen photo run Safari on an iPad out of graphics memory,
+  // and it then draws the whole page black after sign-in. (iPads in desktop mode report "MacIntel".)
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if(ios || matchMedia('(hover: none) and (pointer: coarse)').matches) document.documentElement.classList.add('lite');
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -426,6 +431,15 @@
     .bg-layer.show, .bg-layer.under{animation:none;}
     .course, .tool, .ext, .course-cta, .palette-panel{transition:none;animation:none;}
   }
+  /* ---------- Lite drawing for iPads and phones (class set in the first script) ---------- */
+  /* no backdrop blur and no photo zoom, so Safari doesn't run out of graphics memory and go black;
+     the panels are made more solid instead so the text still reads well over the photo */
+  html.lite *, html.lite *::before, html.lite *::after{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;}
+  html.lite .bg-layer.show, html.lite .bg-layer.under{animation:none;}
+  html.lite .bg-layer{inset:0;}
+  html.lite:root{--surface:rgba(24,20,16,0.9);--surface-hover:rgba(32,28,23,0.94);--topbar:rgba(18,15,12,0.94);}
+  html.lite:root[data-theme="light"]{--surface:rgba(255,255,255,0.93);--surface-hover:rgba(255,255,255,0.98);--topbar:rgba(250,248,243,0.95);}
+  .load-error{margin:0 0 18px;padding:12px 14px;border-radius:var(--r-sm);background:#FBE9EA;color:var(--danger);font-size:13.5px;}
 </style>
 </head>
 <body class="locked">
@@ -578,9 +592,33 @@
     }
     $('gate').hidden = true;
     document.body.classList.remove('locked');
+    // If the home page fails to run in this browser, go back to the sign-in card with the reason,
+    // rather than leaving an empty black page.
+    let problem = null;
+    const onError = (e) => { problem = problem || e.message || 'unknown error'; };
+    window.__homeFailed = (err) => { problem = problem || (err && err.message) || String(err); };
+    addEventListener('error', onError);
     const s = document.createElement('script');
-    s.textContent = source;
+    s.textContent = 'try{\n' + source + '\n}catch(e){window.__homeFailed(e);}';
     document.body.appendChild(s);
+    removeEventListener('error', onError);
+    if(problem || !$('app').children.length) showLoadError(problem || 'the page came out empty');
+  }
+  function showLoadError(why){
+    $('app').innerHTML = '';
+    document.body.classList.add('locked');
+    $('gate').hidden = false;
+    $('gateCard').classList.remove('pending');
+    let box = $('loadError');
+    if(!box){
+      box = document.createElement('p');
+      box.id = 'loadError';
+      box.className = 'load-error';
+      box.setAttribute('role', 'alert');
+      $('gateSub').after(box);
+    }
+    box.textContent = 'You signed in, but the home page couldn’t open in this browser (' + why + '). ' +
+      'Try updating Safari, or open the page in Chrome.';
   }
   // Stay signed in on this device: the derived key (not the password) is remembered
   async function tryRemembered(){
